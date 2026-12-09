@@ -359,6 +359,15 @@ void Throttle::IdcLimitCommand(float &finalSpnt, float idc) {
   idcmax = Param::GetFloat(Param::idcmax); // Made dynamic
   idcmin = Param::GetFloat(Param::idcmin);
 
+  // A BMS that reports live current limits lowers them further; 0 means it
+  // reports none.
+  float bmsDischLim = Param::GetFloat(Param::BMS_DischLim);
+  float bmsRegenLim = Param::GetFloat(Param::BMS_RegenLim);
+  if (bmsDischLim > 0)
+    idcmax = MIN(idcmax, bmsDischLim);
+  if (bmsRegenLim > 0)
+    idcmin = MAX(idcmin, -bmsRegenLim);
+
   uint16_t DerateReason = Param::GetInt(Param::TorqDerate);
 
   if (idcmax >

@@ -34,7 +34,8 @@
 #define VALUE_ENTRY_HW(name, unit, id, minHWVer) VALUE_ENTRY(name, unit, id)
 #endif
 
-// Next param id (increase when adding new parameter!): 165
+// Next param id (increase when adding new parameter!): 173
+// (166-167 are taken on the bmw-sp51-battery branch)
 /*              category     name         unit       min     max     default id
  * [minHWVer]
  */
@@ -45,7 +46,7 @@
   PARAM_ENTRY(CAT_SETUP, Transmission, TRNMODES, 0, 1, 0, 78)                  \
   PARAM_ENTRY(CAT_SETUP, interface, CHGINT, 0, 4, 0, 39)                       \
   PARAM_ENTRY(CAT_SETUP, chargemodes, CHGMODS, 0, 8, 0, 37)                    \
-  PARAM_ENTRY(CAT_SETUP, BMS_Mode, BMSMODES, 0, 7, 0, 90)                      \
+  PARAM_ENTRY(CAT_SETUP, BMS_Mode, BMSMODES, 0, 9, 0, 90)                      \
   PARAM_ENTRY(CAT_SETUP, ShuntType, SHNTYPE, 0, 4, 0, 88)                      \
   PARAM_ENTRY(CAT_SETUP, InverterCan, CAN_DEV, 0, 1, 0, 70)                    \
   PARAM_ENTRY(CAT_SETUP, VehicleCan, CAN_DEV, 0, 1, 1, 71)                     \
@@ -113,7 +114,7 @@
   PARAM_ENTRY(CAT_CHARGER, ChgAcVolt, "Vac", 0, 250, 240, 120)                 \
   PARAM_ENTRY(CAT_CHARGER, ChgEff, "%", 0, 100, 90, 121)                       \
   PARAM_ENTRY(CAT_CHARGER, ConfigFoccci, ONOFF, 0, 1, 0, 133)                  \
-  PARAM_ENTRY(CAT_DCDC, DCdc_Type, DCDCTYPES, 0, 3, 0, 105)                    \
+  PARAM_ENTRY(CAT_DCDC, DCdc_Type, DCDCTYPES, 0, 4, 0, 105)                    \
   PARAM_ENTRY(CAT_DCDC, DCSetPnt, "V", 9, 15, 14, 106)                         \
   PARAM_ENTRY(CAT_BMS, BMS_Timeout, "sec", 1, 120, 10, 91)                     \
   PARAM_ENTRY(CAT_BMS, BMS_VminLimit, "V", 0, 10, 3.0, 92)                     \
@@ -121,6 +122,9 @@
   PARAM_ENTRY(CAT_BMS, BMS_TminLimit, "°C", -100, 100, 5, 94)                  \
   PARAM_ENTRY(CAT_BMS, BMS_TmaxLimit, "°C", -100, 100, 50, 95)                 \
   PARAM_ENTRY(CAT_BMS, BMS_IgnoreMaxRate, ONOFF, 0, 1, 0, 162)                 \
+  PARAM_ENTRY(CAT_BMS, MqbMode, MQBMODES, 1, 4, 4, 170)                        \
+  PARAM_ENTRY(CAT_BMS, MqbPchTime, "s", 1, 30, 5, 171)                         \
+  PARAM_ENTRY(CAT_BMS, MqbIso, ONOFF, 0, 1, 1, 172)                            \
   PARAM_ENTRY(CAT_HEATER, Heater, HTTYPE, 0, 8, 0, 57)                         \
   PARAM_ENTRY(CAT_HEATER, Control, HTCTRL, 0, 2, 0, 58)                        \
   PARAM_ENTRY(CAT_HEATER, HeatPwr, "W", 0, 6500, 0, 59)                        \
@@ -301,9 +305,21 @@
   VALUE_ENTRY(DSCActive, "", 2129)                                             \
   VALUE_ENTRY(MSRActive, "", 2130)                                             \
   VALUE_ENTRY(DSCFullOff, "", 2131)                                            \
-  VALUE_ENTRY(DTC, "", 2132)
+  VALUE_ENTRY(DTC, "", 2132)                                                   \
+  VALUE_ENTRY(BMS_DischLim, "A", 2167)                                         \
+  VALUE_ENTRY(BMS_RegenLim, "A", 2168)                                         \
+  VALUE_ENTRY(MqbState, MQBSTATES, 2160)                                       \
+  VALUE_ENTRY(MqbFault, MQBFAULTS, 2161)                                       \
+  VALUE_ENTRY(MqbFailSt, MQBSTATES, 2162)                                      \
+  VALUE_ENTRY(MqbPackSt, MQBPACK, 2163)                                        \
+  VALUE_ENTRY(MqbDcdcSt, MQBDCDC, 2164)                                        \
+  VALUE_ENTRY(MqbULink, "V", 2165)                                             \
+  VALUE_ENTRY(MqbUDcdc, "V", 2166)                                             \
+  VALUE_ENTRY(DCDC_Temp, "°C", 2169)                                           \
+  VALUE_ENTRY(MqbCrcErr, "", 2170)                                             \
+  VALUE_ENTRY(MqbTxDrop, "", 2171)
 
-// Next value Id: 2133
+// Next value Id: 2172 (2142-2148 are taken on the bmw-sp51-battery branch)
 
 // Dead params
 /*
@@ -354,12 +370,24 @@
   "8=BMW_E31"
 #define BMSMODES                                                               \
   "0=Off, 1=SimpBMS, 2=TiDaisychainSingle, 3=TiDaisychainDual, 4=LeafBms, "    \
-  "5=RenaultKangoo33, 6=STW, 7=OIFlyingAdc"
+  "5=RenaultKangoo33, 6=STW, 7=OIFlyingAdc, 9=VW_MQB_Evo"
 #define OPMODES                                                                \
   "0=Off, 1=Run, 2=Precharge, 3=PchFail, 4=Charge, 5=12VMaintain, 6=Preheat"
 #define DOW "0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat"
 #define CHGTYPS "0=Off, 1=AC, 2=DCFC"
-#define DCDCTYPES "0=NoDCDC, 1=TeslaG2, 2=DCDCElcon, 3=DCDCC5"
+#define DCDCTYPES "0=NoDCDC, 1=TeslaG2, 2=DCDCElcon, 3=DCDCC5, 4=VW_MEB"
+#define MQBMODES "1=HvActive, 4=AcCharging"
+#define MQBSTATES                                                              \
+  "0=Idle, 1=WaitStart, 2=DcdcPrecharge, 3=Precharging, 4=PackClose, "         \
+  "5=DcdcBuck, 6=Running, 7=StopDcdc, 8=StopPack, 9=Fault"
+#define MQBFAULTS                                                              \
+  "0=None, 1=BmsComms, 2=DcdcComms, 4=BmsError, 8=ShutdownReq, 16=Crash, "     \
+  "32=HVIL, 64=Welded, 128=OverVolt, 256=Timeout, 512=DcdcError, "             \
+  "1024=NoDcdc, 2048=PackDropped, 4096=PackVoltage"
+#define MQBPACK                                                                \
+  "0=HvOff, 1=HvActive, 2=Balancing, 3=ExtCharging, 4=AcCharging, 5=Error, "   \
+  "6=DcCharging, 7=Init"
+#define MQBDCDC "0=Standby, 1=Precharge, 2=Buck, 5=Error, 7=Init"
 #define STATUS                                                                 \
   "0=None, 1=UdcLow, 2=UdcHigh, 4=UdcBelowUdcSw, 8=UdcLim, 16=EmcyStop, "      \
   "32=MProt, 64=PotPressed, 128=TmpHs, 256=WaitStart"
@@ -505,14 +533,17 @@ enum BMSModes {
   BMSModeLeafBMS = 4,
   BMSRenaultKangoo33BMS = 5,
   BMSSTW = 6,
-  BMSOIFlyingAdc = 7
+  BMSOIFlyingAdc = 7,
+  // 8 is BMW_SP51 on the bmw-sp51-battery branch
+  BMSMqbEvo = 9
 };
 
 enum DCDCModes {
   NoDCDC = 0,
   TeslaG2 = 1,
   DCDCElcon = 2,
-  DCDCC5 = 3
+  DCDCC5 = 3,
+  DCDCMeb = 4
 
 };
 

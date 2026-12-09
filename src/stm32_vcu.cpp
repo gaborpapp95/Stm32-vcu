@@ -39,6 +39,7 @@
 #include "bms/daisychainbms.h"
 #include "bms/kangoobms.h"
 #include "bms/leafbms.h"
+#include "bms/mqbevobms.h"
 #include "bms/oibms.h"
 #include "bms/simpbms.h"
 #include "bms/stwmbms.h"
@@ -62,6 +63,7 @@
 #include "dcdc/C5DCDC.h"
 #include "dcdc/ElconDCDC.h"
 #include "dcdc/Maintainer12V.h"
+#include "dcdc/MebDCDC.h"
 #include "dcdc/TeslaDCDC.h"
 #include "dcdc/dcdc.h"
 #include "digio.h"
@@ -203,10 +205,12 @@ static LeafBMS BMSleaf;
 static DaisychainBMS BMSdaisychain;
 static KangooBMS BMSRenaultKangoo33;
 static STWmBMS stwBms;
+static MqbEvoBms mqbEvoBms;
 static DCDC DCDCnone;
 static TeslaDCDC DCDCTesla;
 static ElconDCDC ElconDC;
 static C5DCDC C5DC;
+static MebDCDC mebDCDC;
 static BMS *selectedBMS = &UnUsed;
 static DCDC *selectedDCDC = &DCDCnone;
 static Can_OBD2 canOBD2;
@@ -626,6 +630,17 @@ static void Ms10Task(void) {
   ErrorMessage::SetTime(rtc_get_counter_val());
 
   selectedChargeInt->Task10Ms();
+  selectedBMS->Task10Ms();
+
+  // A pack that switches its own contactors (VW MQB Evo) failed to close, or
+  // opened or is about to: no torque from this tick on.
+  if (selectedBMS->HvFailed() && opmode != MOD_OFF && opmode != MOD_PCHFAIL) {
+    DigIo::prec_out.Clear();
+    DigIo::dcsw_out.Clear();
+    ErrorMessage::Post(ERR_PRECHARGE);
+    opmode = MOD_PCHFAIL;
+    Param::SetInt(Param::opmode, opmode);
+  }
 
   if (Param::GetInt(Param::opmode) == MOD_RUN) //!!!THROTTLE CODE HERE//
   {
@@ -795,9 +810,10 @@ static void Ms10Task(void) {
     if (prechargeMinTime != 0)
       prechargeMinTime--; // 1 second minimum precharge time
     if ((prechargeMinTime == 0) &&
-        (stt & (STAT_POTPRESSED | STAT_UDCBELOWUDCSW | STAT_UDCLIM)) ==
-            0) // Clarify operator precedence, exit precharge: time met and no
-               // faults
+        (stt & (STAT_POTPRESSED | STAT_UDCBELOWUDCSW | STAT_UDCLIM)) == 0 &&
+        selectedBMS->HvActive()) // Clarify operator precedence, exit
+                                 // precharge: time met, no faults and the
+                                 // pack (if it has its own contactors) closed
     {
       if (StartSig) {
         opmode = MOD_RUN;
@@ -831,6 +847,9 @@ static void Ms10Task(void) {
         !maintainer12V.GetRunMaintainer())
       opmode = MOD_OFF;
 
+    if (!selectedBMS->ReadyForPrecharge())
+      vehicleStartTime = rtc_get_counter_val(); // battery still bringing HV
+                                                // up, it has its own timeouts
     if (udc < (Param::GetInt(Param::udcsw)) &&
         rtc_get_counter_val() > (vehicleStartTime + PRECHARGE_TIMEOUT)) {
       DigIo::prec_out.Clear();
@@ -1144,6 +1163,9 @@ static void UpdateBMS() {
   case BMSModes::BMSOIFlyingAdc:
     selectedBMS = &flyingAdcBms;
     break;
+  case BMSModes::BMSMqbEvo:
+    selectedBMS = &mqbEvoBms;
+    break;
   default:
     // Default to no BMS
     selectedBMS = &UnUsed;
@@ -1171,6 +1193,10 @@ static void UpdateDCDC() {
 
   case DCDCModes::DCDCC5:
     selectedDCDC = &C5DC;
+    break;
+
+  case DCDCModes::DCDCMeb:
+    selectedDCDC = &mebDCDC;
     break;
 
   default:

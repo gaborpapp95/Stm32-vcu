@@ -108,6 +108,34 @@ static void TestCalcThrottleIs100WhenOverMax() {
   // ASSERT(throtVal == 100);
 }
 
+// DC CURRENT LIMITS FROM THE BMS
+static float IdcLimited(float spnt, float idc) {
+  // Run long enough for the current filter to settle
+  for (int i = 0; i < 300; i++) {
+    float s = spnt;
+    Throttle::IdcLimitCommand(s, idc);
+    if (i == 299)
+      return s;
+  }
+  return 0;
+}
+
+static void TestIdcLimitTakesLowerBmsLimits() {
+  Param::SetFloat(Param::idcmax, 5000);
+  Param::SetFloat(Param::idcmin, -5000);
+  Param::SetFloat(Param::BMS_DischLim, 50);
+  Param::SetFloat(Param::BMS_RegenLim, 30);
+  ASSERT(IdcLimited(100, 60) == 0);             // over the pack's 50 A
+  ASSERT(ABS(IdcLimited(100, 20) - 30) < 0.5f); // 30 A of headroom
+  ASSERT(IdcLimited(-50, 40) == 0);             // over the pack's 30 A
+  ASSERT(ABS(IdcLimited(-50, 10) + 20) < 0.5f); // 20 A of headroom
+
+  // 0 means the BMS sets no limit: only idcmax/idcmin apply
+  Param::SetFloat(Param::BMS_DischLim, 0);
+  Param::SetFloat(Param::BMS_RegenLim, 0);
+  ASSERT(IdcLimited(100, 60) == 100 && IdcLimited(-50, 40) == -50);
+}
+
 void ThrottleTest::RunTest() {
   TestSetup();
   TestThrottleTemperateOverMaxThrottleTo0();
@@ -120,4 +148,5 @@ void ThrottleTest::RunTest() {
   TestCalcThrottleIsAbove0WhenJustOutOfDeadZone();
   TestCalcThrottleIs100WhenMax();
   TestCalcThrottleIs100WhenOverMax();
+  TestIdcLimitTakesLowerBmsLimits();
 }

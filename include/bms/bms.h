@@ -33,6 +33,12 @@
  * charge current.
  * The function Task100Ms() will be called every 100ms and should
  * be used to implement a timeout for receiving fata from the BMS.
+ * Task10Ms() is called every 10ms for a BMS that has to send cyclic frames.
+ *
+ * A pack that closes its own contactors (VW MQB Evo) also drives the
+ * precharge: HvActive() says its contactors are closed, so the ZombieVerter
+ * may leave MOD_PRECHARGE, and HvFailed() sends it to MOD_PCHFAIL. Other
+ * BMS types keep the defaults and the usual udc/udcsw precharge.
  */
 
 class BMS {
@@ -40,6 +46,12 @@ public:
   virtual void DecodeCAN(int, uint8_t *) {};
   virtual void DeInit() {};
   virtual float MaxChargeCurrent() { return 9999.0; };
+  virtual void Task10Ms() {};
+  // While this is false the ZV holds its precharge timeout, for a battery
+  // that needs time before it can close. Most batteries are always ready.
+  virtual bool ReadyForPrecharge() { return true; }
+  virtual bool HvActive() { return true; }
+  virtual bool HvFailed() { return false; }
   virtual void Task100Ms() {
     Param::SetInt(Param::BMS_ChargeLim, MaxChargeCurrent());
     Param::SetFloat(Param::BMS_Vmin, 0);

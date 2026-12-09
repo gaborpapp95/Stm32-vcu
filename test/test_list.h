@@ -33,8 +33,25 @@ public:
   virtual void RunTest();
 };
 
+class VagFramesTest : public IUnitTest {
+public:
+  virtual void RunTest();
+};
+
+class VagSimTest : public IUnitTest {
+public:
+  virtual void RunTest();
+};
+
+class VagHvCoordTest : public IUnitTest {
+public:
+  virtual void RunTest();
+};
+
 #ifdef EXPORT_TESTLIST
-IUnitTest *testList[] = {new ThrottleTest(), new VagE2ETest(), NULL};
+IUnitTest *testList[] = {new ThrottleTest(),   new VagE2ETest(),
+                         new VagFramesTest(),  new VagSimTest(),
+                         new VagHvCoordTest(), NULL};
 #endif
 
 #endif // TEST_LIST_H_INCLUDED

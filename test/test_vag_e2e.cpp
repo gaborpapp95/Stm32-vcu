@@ -2,8 +2,9 @@
  * This file is part of the ZombieVerter project.
  *
  * Unit tests for the VW CRC + counter module. The frames below are copied
- * from Damien Maguire's VW-MEB-DCDC-Hacking captures (CAN_Logs/*.csv, GPL-3.0).
- * The DCDC_04 frames were sent by a real Bosch Gen4H13 DC/DC (1EA907190G).
+ * from Damien Maguire's VW-MEB-DCDC-Hacking captures (the CSV files in
+ * CAN_Logs, GPL-3.0). The DCDC_04 frames were sent by a real Bosch Gen4H13
+ * DC/DC (1EA907190G).
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

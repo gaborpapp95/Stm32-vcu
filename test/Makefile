@@ -6,8 +6,9 @@ CFLAGS    = -std=c99 -ggdb -I../include -I../libopeninv/include
 CPPFLAGS    = -ggdb -I../include -I../libopeninv/include
 LDFLAGS     = -g
 BINARY		= test_vcu
-OBJS		= test_main.o my_string.o params.o throttle.o test_throttle.o
-VPATH = ../src ../libopeninv/src
+OBJS		= test_main.o my_string.o params.o throttle.o test_throttle.o \
+		  vag_e2e.o test_vag_e2e.o
+VPATH = ../src ../src/vag ../libopeninv/src
 
 all: $(BINARY)
 
